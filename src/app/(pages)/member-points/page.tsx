@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { createSupabaseBrowserClient } from '@/utils/supabase/client';
 
 interface MemberData {
   'Full Name': string;
@@ -27,56 +28,42 @@ export default function MemberPointsDashboard() {
   useEffect(() => {
     const loadMemberData = async () => {
       try {
-        const email = localStorage.getItem('userEmail');
+        // Both routes identify the member from their session cookie.
+        const [generalRes, committeeRes] = await Promise.all([
+          fetch('/api/member/general'),
+          fetch('/api/member/committee'),
+        ]);
 
-        if (!email) {
+        if (generalRes.status === 401 || committeeRes.status === 401) {
           router.push('/login');
           return;
         }
 
-        const generalRes = await fetch('/api/member/general', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email }),
-        });
+        const generalResult = await generalRes.json();
+        const committeeResult = await committeeRes.json();
 
         if (!generalRes.ok) {
-          throw new Error('Failed to fetch general data');
+          throw new Error(generalResult.error || 'Failed to fetch general data');
         }
-
-        const generalResult = await generalRes.json();
-
-        const committeeRes = await fetch('/api/member/committee', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email }),
-        });
-
         if (!committeeRes.ok) {
-          throw new Error('Failed to fetch committee data');
+          throw new Error(committeeResult.error || 'Failed to fetch committee data');
         }
-
-        const committeeResult = await committeeRes.json();
 
         setGeneralData(generalResult.data);
         setCommitteeData(committeeResult.data);
         setLoading(false);
       } catch (err) {
         console.error('Error loading member data:', err);
-        setError('Failed to load member data');
+        setError(err instanceof Error ? err.message : 'Failed to load member data');
         setLoading(false);
       }
     };
 
-    if (typeof window !== 'undefined') {
-      loadMemberData();
-    }
+    loadMemberData();
   }, [router]);
 
-  const handleLogout = () => {
-    localStorage.removeItem('username');
-    localStorage.removeItem('userId');
-    localStorage.removeItem('userEmail');
+  const handleLogout = async () => {
+    await createSupabaseBrowserClient().auth.signOut();
     router.push('/login');
   };
 

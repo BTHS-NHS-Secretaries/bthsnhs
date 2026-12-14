@@ -1,18 +1,11 @@
 // Table names as they exist in Supabase today — these mirror the original
 // spreadsheet tab names.
+// Members sign in with Google; their @bths.edu address is matched against
+// the `Email` column in these tables.
 export const TABLES = {
-  USERS: 'users',
   GENERAL: 'General',
   COMMITTEE: 'Committee',
 } as const;
-
-// `username` doubles as the member's email — there is no separate email column.
-export interface UserRow {
-  id: string;
-  username: string;
-  // Stored and compared as plain text today — known issue, not yet fixed.
-  password: string;
-}
 
 // `General` and `Committee` are wide/spreadsheet-shaped: every event gets its
 // own column holding a member's points for it, rather than an events+points

@@ -1,16 +1,16 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/utils/supabase/admin';
+import { getSignedInEmail } from '@/utils/supabase/auth';
 import { TABLES, normalizeForLookup } from '@/utils/supabase/schema';
 
-export async function POST(req: NextRequest) {
+export async function GET() {
   try {
-    const { email } = await req.json();
+    // The email comes from the verified session, never from the request —
+    // otherwise anyone could look up anyone else's points.
+    const email = await getSignedInEmail();
 
     if (!email) {
-      return NextResponse.json(
-        { error: 'Email is required' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Not signed in' }, { status: 401 });
     }
 
     // Query the Committee table by Email (case-insensitive, trimmed — see
@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
       console.error('Committee data query error:', committeeError);
       const message =
         committeeError.code === 'PGRST116'
-          ? 'No member record found for this email in the Committee sheet. Ask an officer to confirm your email is listed there.'
+          ? `No member record found for ${email} in the Committee sheet. Ask an officer to confirm your email is listed there.`
           : 'User data not found';
       return NextResponse.json({ error: message }, { status: 404 });
     }
