@@ -6,7 +6,7 @@ import Link from 'next/link';
 
 export default function Login() {
   const router = useRouter();
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -18,11 +18,11 @@ export default function Login() {
     setLoading(true);
 
     try {
-      const trimmedUsername = username.trim();
+      const trimmedEmail = email.trim();
       const trimmedPassword = password.trim();
 
-      if (!trimmedUsername || !trimmedPassword) {
-        setError('Please enter both username and password');
+      if (!trimmedEmail || !trimmedPassword) {
+        setError('Please enter both your email and password');
         setLoading(false);
         return;
       }
@@ -33,7 +33,7 @@ export default function Login() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          username: trimmedUsername,
+          email: trimmedEmail,
           password: trimmedPassword,
         }),
       });
@@ -46,9 +46,11 @@ export default function Login() {
         return;
       }
 
-      localStorage.setItem('username', result.user.username);
-      localStorage.setItem('userId', result.user.id);
-      localStorage.setItem('userEmail', result.user.email);
+      // The server set a signed login cookie. Clear what the old login
+      // version kept in the browser.
+      localStorage.removeItem('username');
+      localStorage.removeItem('userId');
+      localStorage.removeItem('userEmail');
 
       router.push('/member-points');
     } catch (err) {
@@ -76,7 +78,7 @@ export default function Login() {
             </div>
             <h1 className="text-3xl font-bold text-white mb-2">Member Login</h1>
             <p className="text-gray-400">
-              Enter your username and password to access your member points.
+              Enter your BTHS email and password to access your member points.
             </p>
           </div>
 
@@ -92,17 +94,17 @@ export default function Login() {
 
             <form onSubmit={handleSubmit} className="space-y-6">
               <div>
-                <label htmlFor="username" className="block text-sm font-semibold text-gray-300 mb-2">
-                  Username
+                <label htmlFor="email" className="block text-sm font-semibold text-gray-300 mb-2">
+                  BTHS Email
                 </label>
                 <input
-                  type="text"
-                  id="username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Enter your username"
+                  type="email"
+                  id="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter your BTHS email"
                   disabled={loading}
-                  autoComplete="username"
+                  autoComplete="email"
                   className="w-full px-4 py-3 rounded-lg bg-darkBlue-900/80 border border-gold/30 text-white placeholder-gray-500 focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold/50 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                   required
                 />
